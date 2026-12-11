@@ -1,7 +1,8 @@
 # BRQ Software X-Ray
 
-Skill do Claude que faz o **raio-X de um software**. Ela lê todo o código-fonte de um sistema, inclusive
-legado (COBOL, Delphi, VB6, PL/SQL, Java/.NET antigos…), e os documentos dentro do repositório, e gera uma
+Skill do Claude que faz o **raio-X de qualquer software**. Ela lê todo o código-fonte de um sistema, seja
+moderno (Node, Python, Java/Spring, .NET, Go, front-ends, mobile, microsserviços, nuvem) ou legado (COBOL,
+Delphi, VB6, PL/SQL, Java/.NET antigos…), e os documentos dentro do repositório, e gera uma
 **base de conhecimento completa** em Markdown estruturado.
 
 Com essa base, qualquer Claude (outra skill ou um chat) consegue responder perguntas técnicas sobre o
@@ -77,7 +78,7 @@ projeto) e pergunte o que quiser: "qual a arquitetura?", "tem testes?", "onde é
 .claude-plugin/            manifestos para instalar como plugin
 skills/brq-software-xray/
   SKILL.md                 fluxo da análise (fases 0 a 6)
-  references/              contrato da base, modelos, perguntas de auditoria, guia de legado
+  references/              contrato da base, modelos, perguntas de auditoria, guia de tecnologias
   scripts/inventario.py    inventário de arquivos e checagem de cobertura
 ```
 

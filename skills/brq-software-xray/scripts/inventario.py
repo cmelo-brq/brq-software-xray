@@ -31,7 +31,7 @@ IGNORAR_PASTAS = {
 }
 
 LINGUAGENS = {
-    # legado
+    # legadas
     ".cbl": "COBOL", ".cob": "COBOL", ".cpy": "COBOL (copybook)", ".jcl": "JCL", ".prc": "JCL/PL-SQL",
     ".pas": "Delphi/Pascal", ".dpr": "Delphi/Pascal", ".dpk": "Delphi/Pascal", ".dfm": "Delphi (form)",
     ".frm": "VB6", ".bas": "VB6", ".cls": "VB6", ".ctl": "VB6", ".vbp": "VB6 (projeto)",

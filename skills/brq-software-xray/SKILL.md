@@ -1,11 +1,12 @@
 ---
 name: brq-software-xray
-description: BRQ Software X-Ray. Lê todo o código-fonte de um sistema (pasta local ou repositório Git), inclusive legado, e os documentos dentro dele, e gera uma base de conhecimento completa em Markdown estruturado (pasta .xray). A base cobre domínio, arquitetura, módulos, dados, interfaces, regras de negócio em pseudocódigo, fluxos, segurança, qualidade, testes, infraestrutura, dependências, licenças, histórico e pessoas, e permite responder qualquer pergunta técnica sem acesso ao código. Use para auditoria técnica e due diligence de software, ou quando o usuário pedir para "avaliar", "analisar", "mapear", "fazer o raio-x", "fazer uma avaliação completa" ou "gerar a base de conhecimento" de um código ou repositório. Also triggers on "software x-ray", "code audit", "codebase knowledge base".
+description: BRQ Software X-Ray. Lê todo o código-fonte de qualquer sistema (pasta local ou repositório Git), moderno ou legado, em qualquer linguagem, e os documentos dentro dele, e gera uma base de conhecimento completa em Markdown estruturado (pasta .xray). A base cobre domínio, arquitetura, módulos, dados, interfaces, regras de negócio em pseudocódigo, fluxos, segurança, qualidade, testes, infraestrutura, dependências, licenças, histórico e pessoas, e permite responder qualquer pergunta técnica sem acesso ao código. Use para auditoria técnica e due diligence de software, ou quando o usuário pedir para "avaliar", "analisar", "mapear", "fazer o raio-x", "fazer uma avaliação completa" ou "gerar a base de conhecimento" de um código ou repositório. Also triggers on "software x-ray", "code audit", "codebase knowledge base".
 ---
 
 # BRQ Software X-Ray
 
-Gera a **base de conhecimento** de um sistema a partir do seu código e dos documentos dentro do repositório.
+Gera a **base de conhecimento** de qualquer sistema (moderno ou legado, de qualquer linguagem ou arquitetura)
+a partir do seu código e dos documentos dentro do repositório.
 
 **Para que serve:** a base é consultada depois por outras skills ou por um chat do Claude, que **não terão
 acesso ao código**. Tudo o que for preciso para responder perguntas sobre o sistema (maturidade, arquitetura,
@@ -20,7 +21,7 @@ Arquivos de apoio (caminhos relativos à pasta desta skill):
 - `references/estrutura-da-base.md` — arquivos, frontmatter, IDs e regras de escrita (**obrigatório**)
 - `references/modelos/` — modelo de cada arquivo da base
 - `references/perguntas-auditoria.md` — perguntas que a base precisa permitir responder
-- `references/guia-legado.md` — como ler COBOL, Delphi, VB6, PL/SQL, Java/.NET antigos e outros
+- `references/guia-tecnologias.md` — onde procurar entradas, dados, regras e configuração em cada tecnologia, das atuais (Node, Python, Java/Spring, .NET, Go, front-ends, mobile, nuvem) às legadas (COBOL, Delphi, VB6, PL/SQL…)
 - `scripts/inventario.py` — inventário de arquivos e checagem de cobertura (Python 3, só biblioteca padrão)
 
 No Windows o Python pode ser `py` em vez de `python`.
@@ -45,7 +46,7 @@ Lê-se o resumo impresso: tamanho, linguagens, pastas principais, manifestos, do
 arquivos não UTF-8 e dados do Git. O inventário completo fica em `.xray/_inventario.json`.
 
 Com isso, **planeje a análise**: liste os módulos prováveis (pelas pastas e projetos) e as tecnologias.
-Para cada tecnologia legada, abra a seção correspondente de `references/guia-legado.md`.
+Para cada tecnologia encontrada, abra a seção correspondente de `references/guia-tecnologias.md`.
 
 ## Fase 2 — Documentos
 
