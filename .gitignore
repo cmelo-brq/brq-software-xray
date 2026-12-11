@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Bases geradas pela skill (contêm informação de clientes — nunca versionar aqui)
+.xray/
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Pacotes gerados para upload
+*.zip

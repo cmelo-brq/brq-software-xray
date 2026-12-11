@@ -1,0 +1,11 @@
+{
+  "name": "brq-software-xray",
+  "owner": { "name": "BRQ" },
+  "plugins": [
+    {
+      "name": "brq-software-xray",
+      "source": "./",
+      "description": "Gera a base de conhecimento X-Ray de um sistema a partir do código e dos documentos do repositório."
+    }
+  ]
+}
