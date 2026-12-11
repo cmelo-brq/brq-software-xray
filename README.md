@@ -1,5 +1,7 @@
 # BRQ Software X-Ray
 
+📄 Página do projeto: https://cmelo-brq.github.io/brq-software-xray/
+
 Skill do Claude que faz o **raio-X de qualquer software**. Ela lê todo o código-fonte de um sistema, seja
 moderno (Node, Python, Java/Spring, .NET, Go, front-ends, mobile, microsserviços, nuvem) ou legado (COBOL,
 Delphi, VB6, PL/SQL, Java/.NET antigos…), e os documentos dentro do repositório, e gera uma

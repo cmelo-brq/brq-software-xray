@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BRQ Software X-Ray — skill para Claude</title>
+  <meta name="description" content="Skill do Claude que lê todo o código de qualquer sistema e gera uma base de conhecimento completa para auditoria técnica e due diligence.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/brq-tokens.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo-brq" viewBox="164 98 1239 702">
+    <path fill="currentColor" d="M649.4 438.39H649.18V648.36C649.18 652.56 652.58 655.96 656.78 655.96H746.73C750.93 655.96 754.33 652.56 754.33 648.36V344.91H846.52C850.72 344.91 854.12 341.51 854.12 337.31V249.93C854.12 245.57 850.550 242.15 846.19 242.32C739.57 246.38 653.85 331.88 649.38 438.4L649.4 438.39Z"/>
+    <path fill="currentColor" d="M373.63 242.41H268.15V106.43C268.15 102.23 264.75 98.83 260.55 98.83H172.06C167.86 98.83 164.46 102.23 164.46 106.43V146.42C164.46 259.21 255.57 345.15 368.21 345.77L408.15 345.79H418.53C450.03 345.79 475.56 371.33 475.56 402.82V494.76C475.56 526.26 450.02 551.79 418.53 551.79H326.66C295.16 551.79 269.63 526.25 269.63 494.76V379.29C269.63 375.09 266.23 371.69 262.03 371.69H172.08C167.88 371.69 164.48 375.09 164.48 379.29V451.58C164.48 569.53 267.7 664.26 387.34 656.51C486.76 650.07 566.27 571.070 577.63 472.09C591.9 347.79 495.09 242.4 373.66 242.4L373.63 242.41Z"/>
+    <path fill="currentColor" d="M1096.41 656.02H1201.89V792C1201.89 796.2 1205.29 799.6 1209.49 799.6H1297.98C1302.18 799.6 1305.58 796.2 1305.58 792V752.01C1305.58 571.91 1214.47 553.28 1101.83 552.66L1061.89 552.64H1051.51C1020.01 552.64 994.48 527.1 994.48 495.61V403.67C994.48 372.17 1020.02 346.64 1051.51 346.64H1143.38C1174.88 346.64 1200.41 372.18 1200.41 403.67V519.73C1200.41 523.93 1203.81 527.33 1208.01 527.33H1297.96C1302.16 527.33 1305.56 523.93 1305.56 519.73V446.85C1305.56 328.9 1202.34 234.17 1082.7 241.92C983.28 248.36 903.77 327.36 892.41 426.34C878.14 550.64 974.95 656.03 1096.38 656.03L1096.41 656.02Z"/>
+    <path fill="currentColor" d="M1356.53 289.03C1347.5 289.03 1339.41 287.07 1332.49 283.19C1325.5 279.28 1320 273.69 1316.15 266.57C1312.36 259.55 1310.43 251.25 1310.43 241.89C1310.43 232.53 1312.35 224.22 1316.14 217.14C1319.99 209.96 1325.49 204.34 1332.49 200.42C1339.41 196.55 1347.49 194.58 1356.53 194.58C1365.57 194.58 1373.47 196.54 1380.39 200.42C1387.4 204.34 1392.89 209.97 1396.74 217.14C1400.53 224.22 1402.45 232.54 1402.45 241.89C1402.45 251.24 1400.53 259.54 1396.73 266.57C1392.89 273.68 1387.39 279.27 1380.39 283.19C1373.47 287.06 1365.44 289.03 1356.53 289.03ZM1356.53 203.18C1348.98 203.18 1342.31 204.78 1336.68 207.92C1331.06 211.07 1326.82 215.41 1323.71 221.21C1320.6 227.02 1319.02 233.99 1319.02 241.9C1319.02 249.81 1320.6 256.74 1323.71 262.49C1326.81 268.23 1331.06 272.55 1336.68 275.7C1342.3 278.85 1348.98 280.44 1356.53 280.44C1364.08 280.44 1370.57 278.84 1376.2 275.7C1381.83 272.55 1386.08 268.23 1389.17 262.49C1392.28 256.73 1393.86 249.8 1393.86 241.9C1393.86 234 1392.28 227.02 1389.16 221.21C1386.06 215.42 1381.82 211.08 1376.19 207.93C1370.56 204.78 1363.94 203.19 1356.52 203.19L1356.53 203.18Z"/>
+    <path fill="currentColor" d="M1338.15 226.81V223.86V224.04V217.1H1347.51V265.83H1338.15V226.81Z"/>
+    <path fill="currentColor" d="M1344.74 240.34L1356.53 239.65C1359.77 239.54 1362.17 238.87 1363.73 237.65C1365.29 236.44 1366.07 234.68 1366.07 232.36C1366.07 230.04 1365.29 228.34 1363.73 227.24C1362.17 226.14 1359.77 225.59 1356.53 225.59H1344.91L1346.82 217.09H1356.53C1362.77 217.09 1367.57 218.39 1370.93 220.99C1374.28 223.59 1375.96 227.32 1375.96 232.18C1375.96 237.04 1374.28 240.48 1370.93 243.19C1367.58 245.91 1362.78 247.44 1356.53 247.79L1344.74 248.48V240.33V240.34Z"/>
+    <path fill="currentColor" d="M1354.45 246.06L1363.82 244.67C1368.21 251.03 1372.2 258.08 1375.79 265.83H1365.21C1362.44 258.89 1358.85 252.3 1354.46 246.06H1354.45Z"/>
+  </symbol>
+</svg>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="#topo" aria-label="BRQ Software X-Ray, início">
+      <svg role="img" aria-label="BRQ"><use href="#logo-brq"/></svg>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-name">Software X-Ray</span>
+    </a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#para-que-serve">Para que serve</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#a-base">A base</a>
+      <a href="#instalacao">Instalação</a>
+      <a href="#como-usar">Como usar</a>
+    </nav>
+    <a class="btn btn-primary" href="https://github.com/cmelo-brq/brq-software-xray">GitHub</a>
+  </div>
+</header>
+
+<main id="topo">
+  <section class="hero">
+    <div class="container">
+      <span class="tag">Skill para Claude · Auditoria técnica</span>
+      <h1>O raio-X completo de qualquer software.</h1>
+      <p class="lead">Lê todo o código e os documentos de um sistema, moderno ou legado, e gera uma base de conhecimento que responde qualquer pergunta técnica sem precisar do código.</p>
+      <div class="actions">
+        <a class="btn btn-light" href="#instalacao">Instalar a skill →</a>
+        <a class="btn btn-ghost" href="https://github.com/cmelo-brq/brq-software-xray">Ver o repositório</a>
+      </div>
+      <div class="hero-stats">
+        <div><strong>7</strong><span>fases de análise, do repositório à base verificada</span></div>
+        <div><strong>17</strong><span>tipos de documento padronizados na base</span></div>
+        <div><strong>100+</strong><span>extensões de arquivo reconhecidas, modernas e legadas</span></div>
+        <div><strong>13</strong><span>temas de auditoria cobertos pelo catálogo de perguntas</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="para-que-serve">
+    <div class="container">
+      <p class="eyebrow">Para que serve</p>
+      <h2>Entender um sistema inteiro, com evidência, antes de decidir.</h2>
+      <p class="section-intro">Feita para due diligence e auditoria técnica: quando uma empresa adquire um software e precisa saber se ele é maduro, como é construído e quanto custa assimilá-lo.</p>
+      <div class="cards">
+        <div class="card"><div class="icon i-purple">01</div><h3>Due diligence</h3><p>Maturidade, arquitetura, qualidade, segurança, testes, licenças, dependência de pessoas e esforço de integração ao ecossistema do comprador.</p></div>
+        <div class="card"><div class="icon i-blue">02</div><h3>Qualquer stack</h3><p>Node, Python, Java, .NET, Go, front-ends, mobile, microsserviços e nuvem, até COBOL, Delphi, VB6 e PL/SQL.</p></div>
+        <div class="card"><div class="icon i-green">03</div><h3>Sem depender do código</h3><p>A base é feita para outro Claude consultar, seja uma skill ou um chat. Quem pergunta não precisa ter acesso ao repositório.</p></div>
+        <div class="card"><div class="icon i-orange">04</div><h3>Só fatos</h3><p>A skill registra o que existe, com <code>arquivo:linha</code>. Pareceres e relatórios ficam para quem consulta a base.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block surface" id="como-funciona">
+    <div class="container narrow">
+      <p class="eyebrow">Como funciona</p>
+      <h2>Sete fases, do repositório à base verificada.</h2>
+      <ol class="steps">
+        <li><span class="num">FASE 0</span><div><h3>Obter o código</h3><p>Pasta local ou clone de um repositório Git. Nada no projeto é alterado.</p></div></li>
+        <li><span class="num">FASE 1</span><div><h3>Inventário</h3><p>Um script lista e classifica todos os arquivos: linguagens, tamanho, documentos, binários, codificação e histórico do Git.</p></div></li>
+        <li><span class="num">FASE 2</span><div><h3>Documentos</h3><p>README, manuais e especificações são lidos e depois confrontados com o código.</p></div></li>
+        <li><span class="num">FASE 3</span><div><h3>Mapa do sistema</h3><p>Pontos de entrada, módulos, camadas e comunicação. Projetos grandes são divididos entre subagentes em paralelo.</p></div></li>
+        <li><span class="num">FASE 4</span><div><h3>Análise em profundidade</h3><p>Regras de negócio, dados, interfaces, fluxos, segurança, qualidade, testes, infraestrutura, dependências e histórico.</p></div></li>
+        <li><span class="num">FASE 5</span><div><h3>Escrita da base</h3><p>Markdown estruturado, com metadados e IDs estáveis, seguindo um contrato fixo.</p></div></li>
+        <li><span class="num">FASE 6</span><div><h3>Cobertura</h3><p>Todo arquivo de código precisa aparecer na base ou ter a ausência justificada. Cada pergunta de auditoria precisa ter resposta.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="a-base">
+    <div class="container">
+      <p class="eyebrow">A base de conhecimento</p>
+      <h2>Uma pasta <code>.xray/</code> com a vida inteira do sistema.</h2>
+      <p class="section-intro">Mesma estrutura para qualquer sistema analisado, para que skills e chats saibam sempre onde procurar.</p>
+      <div class="kb-grid">
+        <div class="kb-item"><code>00-LEIA-PRIMEIRO</code><span>Porta de entrada e guia de consulta</span></div>
+        <div class="kb-item"><code>01-visao-geral</code><span>Propósito, ficha técnica, números</span></div>
+        <div class="kb-item"><code>02-dominio</code><span>Mapa de domínio, atores, glossário</span></div>
+        <div class="kb-item"><code>03-arquitetura</code><span>Estilo, camadas, módulos, diagramas</span></div>
+        <div class="kb-item"><code>modulos/MOD-*</code><span>Um arquivo por módulo, com pseudocódigo</span></div>
+        <div class="kb-item"><code>04-dados</code><span>Entidades, relacionamentos, dados pessoais</span></div>
+        <div class="kb-item"><code>05-interfaces</code><span>APIs, telas, integrações, arquivos</span></div>
+        <div class="kb-item"><code>06-regras</code><span>Catálogo de regras de negócio</span></div>
+        <div class="kb-item"><code>07-fluxos</code><span>Jornadas, estados, jobs, erros</span></div>
+        <div class="kb-item"><code>08-seguranca</code><span>Autenticação, achados, LGPD</span></div>
+        <div class="kb-item"><code>09-qualidade</code><span>Métricas e débito técnico</span></div>
+        <div class="kb-item"><code>10-testes</code><span>O que existe e as lacunas</span></div>
+        <div class="kb-item"><code>11-infra</code><span>Build, deploy, ambientes, CI/CD</span></div>
+        <div class="kb-item"><code>12-dependencias</code><span>Versões, suporte, licenças</span></div>
+        <div class="kb-item"><code>13-historico</code><span>Evolução e concentração de conhecimento</span></div>
+        <div class="kb-item"><code>14-documentacao</code><span>Documentos e divergências com o código</span></div>
+        <div class="kb-item"><code>99-cobertura</code><span>O que foi analisado e o que ficou de fora</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block surface">
+    <div class="container">
+      <p class="eyebrow">Princípios</p>
+      <h2>Feita para ser confiável numa auditoria.</h2>
+      <div class="principles">
+        <div><h3>Evidência em tudo</h3><p>Todo fato aponta para <code>arquivo:linha</code> ou para o documento de origem.</p></div>
+        <div><h3>Fato × inferência</h3><p>Deduções são marcadas com "Provável:" e dizem em que se baseiam.</p></div>
+        <div><h3>Ausência é informação</h3><p>"Não há testes", "não expõe API": o que não existe também é registrado.</p></div>
+        <div><h3>Pseudocódigo, não cópia</h3><p>A lógica é descrita fielmente; trechos literais só onde a precisão exige.</p></div>
+        <div><h3>Segredos mascarados</h3><p>Senhas, tokens e dados pessoais nunca entram na base.</p></div>
+        <div><h3>Cobertura verificada</h3><p>Um script confere se nenhum arquivo ficou de fora.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="instalacao">
+    <div class="container">
+      <p class="eyebrow">Instalação</p>
+      <h2>Instale em poucos minutos.</h2>
+      <p class="section-intro">Requisitos: Python 3.8+ (só a biblioteca padrão) e Git.</p>
+      <div class="install-grid">
+        <div>
+          <h3>Claude Code, como plugin <span class="badge-rec">Recomendado</span></h3>
+          <p>No Claude Code, rode os dois comandos:</p>
+          <div class="code-block"><button class="copy" type="button">Copiar</button><pre><code>/plugin marketplace add cmelo-brq/brq-software-xray
+/plugin install brq-software-xray@brq-software-xray</code></pre></div>
+          <h3>Claude Code, cópia manual</h3>
+          <p>Copie a pasta <code>skills/brq-software-xray</code> do repositório para:</p>
+          <div class="code-block"><button class="copy" type="button">Copiar</button><pre><code>~/.claude/skills/brq-software-xray</code></pre></div>
+        </div>
+        <div>
+          <h3>Claude.ai (Desktop e web)</h3>
+          <ol>
+            <li>Baixe o repositório e compacte a pasta <code>skills/brq-software-xray</code> em um <code>.zip</code>, com o <code>SKILL.md</code> dentro.</li>
+            <li>Em <strong>Configurações → Capacidades → Skills</strong>, envie o <code>.zip</code>.</li>
+            <li>No chat, envie o código do sistema compactado ou conecte o repositório.</li>
+          </ol>
+          <p class="note">O Claude Code é o ambiente mais indicado: lê pastas e repositórios grandes diretamente e pode dividir a análise entre subagentes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block surface" id="como-usar">
+    <div class="container narrow">
+      <p class="eyebrow">Como usar</p>
+      <h2>Peça em linguagem natural.</h2>
+      <div class="prompts">
+        <div class="prompt">Faça o raio-x do sistema em <code>C:\clientes\faturamento</code></div>
+        <div class="prompt">Faça uma avaliação completa deste repositório: https://github.com/empresa/sistema</div>
+        <div class="prompt">Gere a base de conhecimento X-Ray deste código</div>
+      </div>
+      <h3 style="margin-top: var(--space-2xl)">Depois, consulte a base</h3>
+      <p>Abra um chat do Claude com acesso à pasta <code>.xray/</code>, ou envie os arquivos para um projeto, e pergunte o que quiser:</p>
+      <div class="prompts">
+        <div class="prompt">Qual a arquitetura e quais são os módulos?</div>
+        <div class="prompt">Onde é calculado o desconto e qual é a regra?</div>
+        <div class="prompt">Quais dados pessoais são armazenados e como são protegidos?</div>
+        <div class="prompt">O que seria preciso para integrar com o nosso SSO?</div>
+      </div>
+      <p class="note" style="margin-top: var(--space-2xl)"><strong>Confidencialidade:</strong> a pasta <code>.xray/</code> contém informação do sistema analisado. Não a versione no repositório do cliente sem autorização.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <svg role="img" aria-label="BRQ"><use href="#logo-brq"/></svg>
+    <span>Software X-Ray</span>
+    <span class="spacer"></span>
+    <a href="https://github.com/cmelo-brq/brq-software-xray">Repositório no GitHub</a>
+    <a href="https://www.brq.com/">brq.com</a>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.code-block .copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(text).then(function () {
+        btn.textContent = 'Copiado';
+        setTimeout(function () { btn.textContent = 'Copiar'; }, 1500);
+      });
+    });
+  });
+</script>
+</body>
+</html>
