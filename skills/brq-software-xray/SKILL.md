@@ -1,6 +1,6 @@
 ---
 name: brq-software-xray
-description: BRQ Software X-Ray. Lê todo o código-fonte de qualquer sistema (pasta local ou repositório Git), moderno ou legado, em qualquer linguagem, e os documentos dentro dele, e gera uma base de conhecimento completa em Markdown estruturado (pasta .xray). A base cobre domínio, arquitetura, módulos, dados, interfaces, regras de negócio em pseudocódigo, fluxos, segurança, qualidade, testes, infraestrutura, dependências, licenças, histórico e pessoas, e permite responder qualquer pergunta técnica sem acesso ao código. Use para auditoria técnica e due diligence de software, ou quando o usuário pedir para "avaliar", "analisar", "mapear", "fazer o raio-x", "fazer uma avaliação completa" ou "gerar a base de conhecimento" de um código ou repositório. Also triggers on "software x-ray", "code audit", "codebase knowledge base".
+description: BRQ Software X-Ray. Lê todo o código-fonte de qualquer sistema (pasta local ou repositório Git), moderno ou legado, em qualquer linguagem, e os documentos dentro dele, e gera uma base de conhecimento completa em Markdown estruturado (pasta xray-<projeto>). A base cobre domínio, arquitetura, módulos, dados, interfaces, regras de negócio em pseudocódigo, fluxos, segurança, qualidade, testes, infraestrutura, dependências, licenças, histórico e pessoas, e permite responder qualquer pergunta técnica sem acesso ao código. Use para auditoria técnica e due diligence de software, ou quando o usuário pedir para "avaliar", "analisar", "mapear", "fazer o raio-x", "fazer uma avaliação completa" ou "gerar a base de conhecimento" de um código ou repositório. Also triggers on "software x-ray", "code audit", "codebase knowledge base".
 ---
 
 # BRQ Software X-Ray
@@ -33,7 +33,8 @@ No Windows o Python pode ser `py` em vez de `python`.
 - **Pasta local:** use como está. **Não altere nenhum arquivo do projeto**; só crie a pasta da base.
 - **URL Git:** `git clone <url> <destino>` (histórico completo, se possível, para a Fase 4). Sem destino
   informado, use `~/xray-workspace/<nome-do-repo>` e avise o usuário. Nunca coloque credenciais na URL.
-- Pasta da base: `<raiz>/.xray/`, salvo se o usuário indicar outra.
+- Pasta da base: `xray-<nome-do-projeto>`, **ao lado** da pasta do projeto (ex.: `~/xray-workspace/xray-px-operations/`
+  junto de `~/xray-workspace/px-operations/`). Outro local só se o usuário indicar, sempre com esse nome.
 - Se já existir uma base de outro commit, avise e pergunte se deve refazer do zero ou atualizar.
 
 ## Fase 1 — Inventário
@@ -43,7 +44,7 @@ python "<pasta-da-skill>/scripts/inventario.py" inventario "<raiz>"
 ```
 
 Lê-se o resumo impresso: tamanho, linguagens, pastas principais, manifestos, documentos, binários,
-arquivos não UTF-8 e dados do Git. O inventário completo fica em `.xray/_inventario.json`.
+arquivos não UTF-8 e dados do Git. O inventário completo fica em `xray-<projeto>/_apoio/inventario.json`.
 
 Com isso, **planeje a análise**: liste os módulos prováveis (pelas pastas e projetos) e as tecnologias.
 Para cada tecnologia encontrada, abra a seção correspondente de `references/guia-tecnologias.md`.
@@ -118,5 +119,5 @@ Regras inegociáveis (detalhes no contrato):
 
 Ao terminar, informe ao usuário em poucas linhas: caminho da base, quantidade de arquivos gerados,
 cobertura final, módulos, contagem de regras (RN), entidades (ENT), pontos expostos (API), achados de
-segurança por severidade e as principais lacunas. Lembre que a pasta `.xray/` contém informação do
+segurança por severidade e as principais lacunas. Lembre que a pasta `xray-<projeto>/` contém informação do
 cliente: não deve ser versionada no repositório analisado sem autorização.

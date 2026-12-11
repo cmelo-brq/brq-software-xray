@@ -7,9 +7,9 @@ Uso:
   python inventario.py inventario <raiz-do-projeto> [--base <pasta-da-base>]
   python inventario.py cobertura  <raiz-do-projeto> [--base <pasta-da-base>]
 
-inventario  lista todos os arquivos do projeto, classifica e grava <base>/_inventario.json
+inventario  lista todos os arquivos do projeto, classifica e grava <base>/_apoio/inventario.json
 cobertura   confere se cada arquivo de código e cada documento é citado na base e grava <base>/99-cobertura.md
-A base padrão é <raiz>/.xray
+A base padrão é a pasta xray-<nome-do-projeto>, ao lado da raiz do projeto.
 """
 import argparse
 import datetime as dt
@@ -129,7 +129,7 @@ def info_git(raiz):
 def inventario(raiz, base):
     arquivos = []
     for pasta, subpastas, nomes in os.walk(raiz):
-        subpastas[:] = sorted(d for d in subpastas if d not in IGNORAR_PASTAS)
+        subpastas[:] = sorted(d for d in subpastas if d not in IGNORAR_PASTAS and not d.startswith("xray-"))
         for nome in sorted(nomes):
             p = Path(pasta) / nome
             rel = p.relative_to(raiz).as_posix()
@@ -206,8 +206,8 @@ def inventario(raiz, base):
         },
         "arquivos": arquivos,
     }
-    base.mkdir(parents=True, exist_ok=True)
-    (base / "_inventario.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
+    (base / "_apoio").mkdir(parents=True, exist_ok=True)
+    (base / "_apoio" / "inventario.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
 
     r, g = resultado["resumo"], resultado["git"]
     print(f"Projeto: {raiz.name}")
@@ -222,17 +222,17 @@ def inventario(raiz, base):
               f"{g['primeiro_commit']} → {g['ultimo_commit']}, {g['commits_ultimos_12_meses']} commits nos últimos 12 meses")
     else:
         print("Git: histórico não disponível")
-    print(f"Inventário gravado em: {base / '_inventario.json'}")
+    print(f"Inventário gravado em: {base / '_apoio' / 'inventario.json'}")
 
 
 def cobertura(raiz, base):
-    inv_path = base / "_inventario.json"
+    inv_path = base / "_apoio" / "inventario.json"
     if not inv_path.exists():
         sys.exit(f"Inventário não encontrado: {inv_path}. Rode primeiro o modo 'inventario'.")
     inv = json.loads(inv_path.read_text(encoding="utf-8"))
     textos = []
     for md in base.rglob("*.md"):
-        if md.name != "99-cobertura.md":
+        if md.name != "99-cobertura.md" and "_apoio" not in md.relative_to(base).parts:
             textos.append(md.read_text(encoding="utf-8", errors="replace"))
     texto = "\n".join(textos).replace("\\", "/")
     if not texto.strip():
@@ -294,7 +294,7 @@ def cobertura(raiz, base):
         f"| **Não citados** | **{len(resultado['nao'])}** |",
         f"| **Cobertura** | **{pct:.1f}%** |",
         "",
-        "Considera arquivos de código, teste e documentação do `_inventario.json`. Binários, configuração e dados",
+        "Considera arquivos de código, teste e documentação do `_apoio/inventario.json`. Binários, configuração e dados",
         "não entram no cálculo; os binários estão listados no inventário.",
         "",
         "## Arquivos não citados na base",
@@ -326,12 +326,12 @@ def main():
     ap = argparse.ArgumentParser(description="BRQ Software X-Ray — inventário e cobertura")
     ap.add_argument("modo", choices=["inventario", "cobertura"])
     ap.add_argument("raiz", help="raiz do projeto analisado")
-    ap.add_argument("--base", help="pasta da base (padrão: <raiz>/.xray)")
+    ap.add_argument("--base", help="pasta da base (padrão: xray-<projeto>, ao lado da raiz)")
     a = ap.parse_args()
     raiz = Path(a.raiz).resolve()
     if not raiz.is_dir():
         sys.exit(f"Pasta não encontrada: {raiz}")
-    base = Path(a.base).resolve() if a.base else raiz / ".xray"
+    base = Path(a.base).resolve() if a.base else raiz.parent / f"xray-{raiz.name}"
     if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
         try:
             sys.stdout.reconfigure(encoding="utf-8")

@@ -6,6 +6,7 @@ venv/
 
 # Bases geradas pela skill (contêm informação de clientes — nunca versionar aqui)
 .xray/
+xray-*/
 
 # Sistema operacional / editores
 .DS_Store

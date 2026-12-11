@@ -13,7 +13,7 @@ software adquirido é maduro, como é construído, qual a qualidade e o que é p
 
 ## O que a base contém
 
-Uma pasta `.xray/` dentro do projeto analisado:
+Uma pasta `xray-<projeto>` (ex.: `xray-px-operations`), criada ao lado da pasta do projeto analisado:
 
 | Arquivo | Conteúdo |
 |---|---|
@@ -34,6 +34,7 @@ Uma pasta `.xray/` dentro do projeto analisado:
 | `13-historico-pessoas.md` | Evolução pelo Git, concentração de conhecimento |
 | `14-documentacao-e-divergencias.md` | Documentos encontrados e divergências com o código |
 | `99-cobertura.md` | Quais arquivos foram cobertos e o que ficou de fora |
+| `_apoio/` | Arquivos de máquina (inventário), fora da leitura da base |
 
 Princípios:
 - **Fatos com evidência** (`arquivo:linha`), inferências marcadas, nenhum parecer.
@@ -71,7 +72,7 @@ Exemplos de pedidos:
 - "Faça uma avaliação completa deste repositório: https://github.com/empresa/sistema."
 - "Gere a base de conhecimento X-Ray deste código."
 
-Depois, para consultar, abra um chat do Claude com acesso à pasta `.xray/` (ou envie os arquivos para um
+Depois, para consultar, abra um chat do Claude com acesso à pasta `xray-<projeto>/` (ou envie os arquivos para um
 projeto) e pergunte o que quiser: "qual a arquitetura?", "tem testes?", "onde é calculado o desconto?",
 "quais dados pessoais são armazenados?", "o que seria preciso para integrar com SSO?".
 
@@ -85,5 +86,5 @@ skills/brq-software-xray/
 ```
 
 ## Confidencialidade
-A base contém informação do sistema analisado. A pasta `.xray/` **não deve ser versionada** no repositório
+A base contém informação do sistema analisado. A pasta `xray-<projeto>/` **não deve ser versionada** no repositório
 do cliente sem autorização.

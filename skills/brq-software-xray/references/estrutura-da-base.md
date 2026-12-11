@@ -11,10 +11,14 @@ Versão do contrato: **1.0** (vai no frontmatter de todo arquivo como `xray_vers
 
 ## 1. Onde a base fica
 
-`<raiz-do-projeto-analisado>/.xray/` — ou outra pasta, se o usuário indicar.
+Pasta `xray-<nome-do-projeto>` (ex.: `xray-px-operations`), criada **ao lado** da pasta do projeto analisado,
+não dentro dele. Assim a base nunca vai parar no Git do cliente e pode ser compactada e entregue sozinha.
+Se o usuário indicar outro local, use-o, mantendo o nome `xray-<nome-do-projeto>`.
+
+O nome do projeto é o nome da pasta raiz (ou do repositório), em minúsculas, sem espaços nem acentos.
 
 ```
-.xray/
+xray-<nome-do-projeto>/
 ├── 00-LEIA-PRIMEIRO.md            porta de entrada para qualquer Claude que consulte a base
 ├── 01-visao-geral.md              propósito, ficha técnica, números, escopo da análise
 ├── 02-dominio.md                  mapa de domínio, contextos, glossário, atores
@@ -31,10 +35,12 @@ Versão do contrato: **1.0** (vai no frontmatter de todo arquivo como `xray_vers
 ├── 13-historico-pessoas.md        evolução pelo Git, autores, concentração de conhecimento
 ├── 14-documentacao-e-divergencias.md  documentos encontrados, o que dizem, onde divergem do código
 ├── 99-cobertura.md                gerado pelo script: arquivos cobertos e não cobertos
-├── _inventario.json               gerado pelo script: todos os arquivos do projeto
-└── modulos/
-    ├── MOD-001-<nome>.md          um arquivo por módulo (ver modelo MOD-modelo.md)
-    └── ...
+├── modulos/
+│   ├── MOD-001-<nome>.md          um arquivo por módulo (ver modelo MOD-modelo.md)
+│   └── ...
+└── _apoio/                        arquivos de máquina, não fazem parte da leitura da base
+    ├── inventario.json            gerado pelo script: todos os arquivos do projeto
+    └── parciais/                  rascunhos dos subagentes antes da consolidação (pode ser apagada no fim)
 ```
 
 Os modelos de cada arquivo estão em `references/modelos/`. Copie a estrutura de seções do modelo
