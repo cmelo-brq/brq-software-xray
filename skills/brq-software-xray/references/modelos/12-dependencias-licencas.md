@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "12-dependencias-licencas"
 titulo: "Dependências e licenças"
@@ -18,7 +18,7 @@ Dependências externas e licenças do sistema **<nome>**.
 |---|---|---|---|---|
 
 ## Bibliotecas
-| ID | Biblioteca | Versão | Uso | Licença | Situação (atual, desatualizada, fim de suporte, abandonada) | Manifesto |
+| ID | Biblioteca | Versão | Uso | Licença | Situação (atual, desatualizada, fim de suporte, abandonada) | Evidência (EVD da linha do manifesto) |
 |---|---|---|---|---|---|---|
 
 ## Componentes proprietários ou sem origem clara

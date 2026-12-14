@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "09-qualidade"
 titulo: "Qualidade"
@@ -27,8 +27,8 @@ Qualidade de código do sistema **<nome>**.
 
 ## Padrões e convenções observados
 ## Achados
-| ID | Tipo (complexidade, duplicação, acoplamento, código morto, padrão inconsistente…) | Onde | Descrição | Impacto |
-|---|---|---|---|---|
+| ID | Tipo (complexidade, duplicação, acoplamento, código morto, padrão inconsistente…) | Onde | Descrição | Impacto | Evidência |
+|---|---|---|---|---|---|
 
 ## Débito técnico
 | Item | Evidência | Esforço estimado (P/M/G) | Risco de não tratar |

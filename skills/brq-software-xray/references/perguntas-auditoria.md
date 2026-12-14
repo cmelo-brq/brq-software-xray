@@ -8,6 +8,10 @@ Use este catálogo de duas formas:
 
 A base não responde com parecer ("é maduro: sim"). Ela traz os fatos que permitem a quem consulta formar o parecer.
 
+**Evidência:** a resposta a cada pergunta de segurança (7), arquitetura (3), dados (5), interfaces (6),
+qualidade (8), testes (9) e licenças (12) precisa citar ao menos um `EVD-xxx` em `15-evidencias.md`,
+inclusive quando a resposta é "não existe" (EVD do tipo `ausencia`).
+
 Catálogo inicial. Substitua ou complemente com o checklist da BRQ quando disponível.
 
 ---
@@ -75,6 +79,8 @@ Catálogo inicial. Substitua ou complemente com o checklist da BRQ quando dispon
 | 7.4 | Senhas são armazenadas com hash forte? | 08 |
 | 7.5 | Há dependências com vulnerabilidades conhecidas? | 12, 08 |
 | 7.6 | Há aderência a LGPD (consentimento, retenção, anonimização, registro de acesso)? | 08, 04 |
+| 7.7 | Que controles de segurança existem (CTL) e onde se aplicam? | 08 |
+| 7.8 | Para cada vulnerabilidade, qual o trecho de código que a comprova e como o dado chega até ele? | 08, 15 |
 
 ## 8. Qualidade
 | # | Pergunta | Onde |
@@ -120,3 +126,10 @@ Catálogo inicial. Substitua ou complemente com o checklist da BRQ quando dispon
 | 13.2 | Quais partes são mais arriscadas de mexer? | 09, 10, 13 |
 | 13.3 | O que precisaria mudar para rodar em outra infraestrutura? | 11, 03 |
 | 13.4 | O que precisaria mudar para integrar com SSO, APIs ou dados corporativos? | 05, 08, 04 |
+
+## 14. Evidências
+| # | Pergunta | Onde |
+|---|---|---|
+| 14.1 | Cada achado, controle e regra crítica tem o trecho de código que o comprova? | 15, 99 |
+| 14.2 | As evidências ainda batem com o código no commit analisado? | 99 |
+| 14.3 | Em que modo as evidências foram extraídas (script, git, leitura manual) e em que modo de confidencialidade? | 01, 99 |

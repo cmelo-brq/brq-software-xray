@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "00-LEIA-PRIMEIRO"
 titulo: "Leia primeiro"
@@ -38,6 +38,7 @@ tudo o que se sabe do sistema está aqui.
 | Bibliotecas, versões, licenças, fim de suporte | `12-dependencias-licencas.md` |
 | Histórico, autores, concentração de conhecimento | `13-historico-pessoas.md` |
 | Documentos existentes e divergências com o código | `14-documentacao-e-divergencias.md` |
+| Trechos de código que comprovam cada afirmação | `15-evidencias.md` (ou `15-evidencias-MOD-*.md`) |
 | O que foi e o que não foi analisado | `99-cobertura.md` |
 
 ## Módulos
@@ -47,12 +48,17 @@ tudo o que se sabe do sistema está aqui.
 
 ## Convenções
 - IDs: `MOD` módulo · `CMP` componente · `ENT` entidade · `API` ponto exposto · `INT` integração consumida ·
-  `RN` regra de negócio · `FLX` fluxo · `JOB` processo automático · `SEG` segurança · `QLD` qualidade ·
-  `DEP` dependência · `DOC` documento · `DIV` divergência · `LAC` lacuna.
+  `RN` regra de negócio · `FLX` fluxo · `JOB` processo automático · `CTL` controle de segurança ·
+  `SEG` achado de segurança · `QLD` qualidade · `DEP` dependência · `DOC` documento · `DIV` divergência ·
+  `EVD` evidência · `LAC` lacuna.
 - Evidências no formato `caminho/arquivo:linha`, relativas à raiz do projeto.
 - "Provável:" marca inferência; o resto é fato observado.
 - Blocos ` ```pseudo ` são pseudocódigo fiel à lógica do código, não o código original.
 - Segredos aparecem mascarados (`abcd****`).
+- Cada afirmação relevante cita um `EVD-xxx`: o trecho literal do código (com arquivo, linhas, commit e link)
+  está em `15-evidencias.md`. Ao gerar relatórios, cite o EVD e reproduza o trecho como prova.
+  Evidências do tipo `ausencia` mostram a busca que comprova que algo não existe.
+- Modo de evidência desta base: `<completa | referencia>` (em `referencia`, os EVDs não trazem o trecho).
 
 ## Limites desta análise
 <o que ficou de fora e por quê — resumo das lacunas LAC-xxx de 99-cobertura.md>

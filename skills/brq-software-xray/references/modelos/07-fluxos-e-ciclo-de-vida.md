@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "07-fluxos-e-ciclo-de-vida"
 titulo: "Fluxos e ciclo de vida"
@@ -41,8 +41,8 @@ stateDiagram-v2
 |---|---|---|---|
 
 ## Processos automáticos
-| ID | Processo | Tipo (agendado, lote, fila, trigger) | Frequência / gatilho | O que faz | Evidência |
+| ID | Processo | Tipo (agendado, lote, fila, trigger) | Frequência / gatilho | O que faz | Evidência (EVD do agendamento/gatilho) |
 |---|---|---|---|---|---|
 
 ## Tratamento de erros e recuperação
-<padrão de exceções, novas tentativas, compensação, transações, logs de erro>
+<padrão de exceções, novas tentativas, compensação, transações, logs de erro> — Evidência: EVD-xxx

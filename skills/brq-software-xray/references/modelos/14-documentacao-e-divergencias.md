@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "14-documentacao-e-divergencias"
 titulo: "Documentação e divergências"
@@ -22,7 +22,7 @@ Documentação existente do sistema **<nome>** e divergências com o código.
 <o que diz, em resumo, com as informações úteis que não estão no código>
 
 ## Divergências
-| ID | O documento diz | O código faz | Documento | Código |
+| ID | O documento diz | O código faz | Evidência no documento (EVD tipo documento) | Evidência no código (EVD) |
 |---|---|---|---|---|
 
 ## Comentários relevantes no código

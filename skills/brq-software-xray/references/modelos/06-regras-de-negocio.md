@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "06-regras-de-negocio"
 titulo: "Regras de negócio"
@@ -20,6 +20,7 @@ Regras de negócio do sistema **<nome>**.
 ## RN-001 <nome da regra>
 - **O que é:** <explicação de negócio em 1–3 frases>
 - **Onde:** `caminho/arquivo:linha-linha`
+- **Evidência:** EVD-xxx (trecho original; obrigatório para criticidade alta e média)
 - **Gatilho:** <quando é aplicada>
 - **Entradas / saídas:** <…>
 - **Parâmetros:** <constantes, tabelas de parâmetro>

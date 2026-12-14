@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "03-arquitetura"
 titulo: "Arquitetura"
@@ -14,7 +14,8 @@ resumo: "Estilo arquitetural, camadas, módulos, componentes, comunicação e de
 Arquitetura do sistema **<nome>**, analisado no commit `<hash curto>`.
 
 ## Estilo arquitetural
-<monólito, monólito modular, cliente-servidor, camadas, MVC, microsserviços, SOA, batch, hexagonal…> — evidência.
+<monólito, monólito modular, cliente-servidor, camadas, MVC, microsserviços, SOA, batch, hexagonal…>
+- **Evidência:** EVD-xxx (trecho que mostra o estilo: ponto de entrada, injeção de dependências, chamada entre camadas)
 
 ## Visão de componentes
 ```mermaid
@@ -23,8 +24,8 @@ flowchart TB
 ```
 
 ## Camadas
-| Camada | Responsabilidade | Onde fica | Observação (respeita a separação?) |
-|---|---|---|---|
+| Camada | Responsabilidade | Onde fica | Observação (respeita a separação?) | Evidência |
+|---|---|---|---|---|
 
 ## Módulos
 | ID | Módulo | Caminho | Responsabilidade | Depende de |
@@ -35,11 +36,11 @@ flowchart TB
 |---|---|---|
 
 ## Comunicação entre componentes
-<chamadas diretas, HTTP, filas, banco compartilhado, arquivos, RPC…>
+<chamadas diretas, HTTP, filas, banco compartilhado, arquivos, RPC…> — Evidência: EVD-xxx
 
 ## Padrões e decisões observadas
-| Decisão / padrão | Onde | Consequência observada |
-|---|---|---|
+| Decisão / padrão | Onde | Consequência observada | Evidência |
+|---|---|---|---|
 
 ## Configuração e acoplamentos
-<configuração externa ou hardcoded, acoplamento a plataforma, banco ou fornecedor>
+<configuração externa ou hardcoded, acoplamento a plataforma, banco ou fornecedor> — Evidência: EVD-xxx

@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "01-visao-geral"
 titulo: "Visão geral"
@@ -51,3 +51,12 @@ Visão geral do sistema **<nome>**, analisado no commit `<hash curto>`.
 ## Escopo da análise
 - Analisado: <pastas, sistemas>
 - Fora do escopo ou não analisável: <LAC-xxx com motivo>
+
+## Ambiente da análise
+| Item | Valor |
+|---|---|
+| Python | <versão encontrada / não encontrado> |
+| Git | <versão encontrada / não encontrado> |
+| Modo de extração das evidências | script / git / leitura-manual |
+| Modo de evidência | completa / referencia |
+| Observações | <limitações causadas pelo ambiente, ex.: cobertura conferida manualmente> |

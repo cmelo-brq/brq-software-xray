@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "modulos/MOD-001-<nome>"
 titulo: "Módulo <nome>"
@@ -31,6 +31,7 @@ Módulo **MOD-001 <nome>** do sistema **<nome>**, analisado no commit `<hash cur
 - **Efeitos colaterais:** <grava ENT-xxx, envia INT-xxx, gera arquivo>
 - **Erros tratados:** <…>
 - **Chamado por / chama:** <…>
+- **Evidência:** EVD-xxx
 
 ```pseudo
 <lógica, se for núcleo do negócio>

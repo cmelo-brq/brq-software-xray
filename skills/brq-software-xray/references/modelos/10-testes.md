@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "10-testes"
 titulo: "Testes"
@@ -18,7 +18,8 @@ Testes do sistema **<nome>**.
 - Frameworks: <…>
 - Quantidade: <arquivos / casos>
 - Como executar: <comando>
-- Rodam no CI? <sim/não — evidência>
+- Rodam no CI? <sim/não> — Evidência: EVD-xxx (etapa do pipeline ou busca do tipo ausencia)
+- Exemplo de teste existente: EVD-xxx · Sem testes: EVD-xxx (tipo ausencia, com a busca feita)
 
 ## Inventário
 | Tipo (unitário, integração, e2e, carga, manual) | Quantidade | Local | O que cobre |

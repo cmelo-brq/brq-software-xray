@@ -1,27 +1,49 @@
 #!/usr/bin/env python3
-"""BRQ Software X-Ray — inventário de arquivos e checagem de cobertura da base.
+"""BRQ Software X-Ray — inventário, evidências e checagem de cobertura da base.
 
 Somente biblioteca padrão do Python (3.8+).
 
 Uso:
-  python inventario.py inventario <raiz-do-projeto> [--base <pasta-da-base>]
-  python inventario.py cobertura  <raiz-do-projeto> [--base <pasta-da-base>]
+  python inventario.py ambiente   <raiz-do-projeto>
+  python inventario.py inventario <raiz-do-projeto> [--base <pasta>] [--evidencias completa|referencia]
+  python inventario.py evidencia  <raiz-do-projeto> --id EVD-001 --tipo codigo --arquivo <caminho> --linhas 40-58
+                                  --comprova "<frase>" [--citado-por SEG-001,RN-003] [--modulo MOD-001]
+  python inventario.py evidencia  <raiz-do-projeto> --id EVD-002 --tipo ausencia --busca "<comando>"
+                                  --escopo "<pastas>" --resultado "<resultado>" --comprova "<frase>" [...]
+  python inventario.py montar-evidencias <raiz-do-projeto> [--base <pasta>]
+  python inventario.py cobertura  <raiz-do-projeto> [--base <pasta>]
 
-inventario  lista todos os arquivos do projeto, classifica e grava <base>/_apoio/inventario.json
-cobertura   confere se cada arquivo de código e cada documento é citado na base e grava <base>/99-cobertura.md
+ambiente           mostra versões de Python e Git e o modo de extração
+inventario         lista todos os arquivos do projeto, classifica e grava <base>/_apoio/inventario.json
+evidencia          recorta o trecho literal de um arquivo (ou registra uma busca), mascara segredos
+                   e grava em <base>/_apoio/evidencias.json
+montar-evidencias  gera <base>/15-evidencias.md (dividido por módulo se for grande) a partir do JSON
+cobertura          confere arquivos citados, evidências obrigatórias, EVDs inexistentes e trechos
+                   que não batem mais com o código; grava <base>/99-cobertura.md
 A base padrão é a pasta xray-<nome-do-projeto>, ao lado da raiz do projeto.
 """
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
+import platform
 import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from urllib.parse import quote
 
-XRAY_VERSAO = "1.0"
+if sys.version_info < (3, 8):
+    sys.exit("BRQ Software X-Ray: este script precisa de Python 3.8 ou superior (encontrado "
+             + platform.python_version() + "). Instale uma versão atual ou siga no modo alternativo "
+             "descrito no SKILL.md (Fase 0).")
+
+XRAY_VERSAO = "1.1"
+MAX_LINHAS_EVD = 30
+MAX_LINHAS_EVD_ABSOLUTO = 80
+LIMITE_ARQUIVO_EVD = 1500
 
 IGNORAR_PASTAS = {
     ".git", ".hg", ".svn", ".xray", "node_modules", "bower_components", "jspm_packages", ".venv", "venv",
@@ -126,7 +148,36 @@ def info_git(raiz):
     }
 
 
-def inventario(raiz, base):
+def versao_git():
+    try:
+        r = subprocess.run(["git", "--version"], capture_output=True, text=True, timeout=20)
+        return r.stdout.strip().replace("git version ", "") if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def info_ambiente(modo_evidencias="completa"):
+    return {
+        "python": platform.python_version(),
+        "git": versao_git() or "não encontrado",
+        "sistema_operacional": f"{platform.system()} {platform.release()}",
+        "modo_extracao": "script",
+        "modo_evidencias": modo_evidencias,
+    }
+
+
+def ambiente(raiz, base, args):
+    a = info_ambiente(args.evidencias or "completa")
+    print(f"Python: {a['python']} (ok, 3.8+)")
+    print(f"Git: {a['git']}")
+    print(f"Sistema operacional: {a['sistema_operacional']}")
+    print(f"Modo de extração das evidências: {a['modo_extracao']}")
+    if a["git"] == "não encontrado":
+        print("AVISO: Git não encontrado — sem histórico, sem hash de commit e sem permalink nas evidências.")
+
+
+def inventario(raiz, base, args=None):
+    modo_evd = (getattr(args, "evidencias", None) or "completa") if args else "completa"
     arquivos = []
     for pasta, subpastas, nomes in os.walk(raiz):
         subpastas[:] = sorted(d for d in subpastas if d not in IGNORAR_PASTAS and not d.startswith("xray-"))
@@ -185,6 +236,7 @@ def inventario(raiz, base):
         "projeto": raiz.name,
         "raiz": str(raiz),
         "gerado_em": dt.datetime.now().isoformat(timespec="seconds"),
+        "ambiente": info_ambiente(modo_evd),
         "git": info_git(raiz),
         "resumo": {
             "arquivos": len(arquivos),
@@ -209,8 +261,10 @@ def inventario(raiz, base):
     (base / "_apoio").mkdir(parents=True, exist_ok=True)
     (base / "_apoio" / "inventario.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    r, g = resultado["resumo"], resultado["git"]
+    r, g, amb = resultado["resumo"], resultado["git"], resultado["ambiente"]
     print(f"Projeto: {raiz.name}")
+    print(f"Ambiente: Python {amb['python']}, Git {amb['git']}, extração={amb['modo_extracao']}, "
+          f"evidências={amb['modo_evidencias']}")
     print(f"Arquivos: {r['arquivos']}  " + "  ".join(f"{k}={v}" for k, v in sorted(r["por_categoria"].items())))
     print(f"Linhas de código: {r['linhas_codigo']}  de teste: {r['linhas_teste']}  principal: {r['linguagem_principal'] or 'n/d'}")
     print("Linguagens: " + ", ".join(f"{l['linguagem']} ({l['arquivos']} arq, {l['linhas']} lin)" for l in linguagens[:12]))
@@ -225,7 +279,458 @@ def inventario(raiz, base):
     print(f"Inventário gravado em: {base / '_apoio' / 'inventario.json'}")
 
 
-def cobertura(raiz, base):
+# ---------------------------------------------------------------------------
+# Evidências (EVD)
+# ---------------------------------------------------------------------------
+
+EXT_CONFIG_SEM_ASPAS = {".ini", ".properties", ".env", ".yml", ".yaml", ".conf", ".cfg", ".config", ".toml"}
+CHAVES_SEGREDO = (r"password|passwd|pwd|senha|secret|segredo|token|api[_-]?key|apikey|access[_-]?key|"
+                  r"secret[_-]?key|private[_-]?key|client[_-]?secret|credentials?|connection[_-]?string|connstr")
+RE_CHAVE_ASPAS = re.compile(r"(?i)((?:" + CHAVES_SEGREDO + r")[\w.-]*[\"']?\s*(?::|=|=>|,)\s*)([\"'])([^\"'\r\n]{4,})\2")
+RE_CHAVE_LIVRE = re.compile(r"(?i)^(\s*[\w.-]*(?:" + CHAVES_SEGREDO + r")[\w.-]*\s*[:=]\s*)([^\s#;\"'][^\s#;]{3,})")
+RE_ATRIBUTO_XML = re.compile(r"(?i)((?:key|name)\s*=\s*\"[^\"]*(?:" + CHAVES_SEGREDO + r")[^\"]*\"\s+value\s*=\s*\")([^\"]{4,})(\")")
+RE_CONN_PWD = re.compile(r"(?i)((?:^|[;\"'])\s*(?:password|pwd)\s*=\s*)([^;\"'\s]{2,})")
+RE_URL_CRED = re.compile(r"([a-zA-Z][\w+.-]*://[^:/\s\"'@]+:)([^@/\s\"']{2,})(@)")
+RE_TOKENS = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),                       # AWS access key
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}"),             # GitHub
+    re.compile(r"xox[abprs]-[A-Za-z0-9-]{10,}"),           # Slack
+    re.compile(r"AIza[0-9A-Za-z_-]{35}"),                  # Google API key
+    re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),  # JWT
+    re.compile(r"sk-[A-Za-z0-9_-]{20,}"),                  # chaves no formato sk-...
+]
+RE_BEARER = re.compile(r"(?i)(bearer\s+)([A-Za-z0-9._~+/-]{12,}=*)")
+RE_INICIO_CHAVE = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+RE_FIM_CHAVE = re.compile(r"-----END [A-Z0-9 ]*PRIVATE KEY-----")
+
+LINGUAGEM_BLOCO = {
+    ".java": "java", ".kt": "kotlin", ".scala": "scala", ".groovy": "groovy", ".cs": "csharp", ".vb": "vbnet",
+    ".fs": "fsharp", ".py": "python", ".js": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+    ".jsx": "jsx", ".ts": "typescript", ".tsx": "tsx", ".go": "go", ".rs": "rust", ".rb": "ruby", ".php": "php",
+    ".swift": "swift", ".m": "objectivec", ".c": "c", ".h": "c", ".cpp": "cpp", ".cc": "cpp", ".hpp": "cpp",
+    ".dart": "dart", ".sql": "sql", ".ddl": "sql", ".pls": "plsql", ".pkb": "plsql", ".pks": "plsql",
+    ".pck": "plsql", ".trg": "plsql", ".fnc": "plsql", ".pas": "pascal", ".dpr": "pascal", ".dfm": "pascal",
+    ".cbl": "cobol", ".cob": "cobol", ".cpy": "cobol", ".frm": "vb", ".bas": "vb", ".cls": "vb", ".vbs": "vb",
+    ".asp": "asp", ".aspx": "aspx", ".cshtml": "cshtml", ".razor": "razor", ".jsp": "jsp", ".sh": "bash",
+    ".bash": "bash", ".ps1": "powershell", ".psm1": "powershell", ".bat": "bat", ".cmd": "bat",
+    ".html": "html", ".htm": "html", ".css": "css", ".scss": "scss", ".vue": "vue", ".svelte": "svelte",
+    ".xml": "xml", ".config": "xml", ".csproj": "xml", ".json": "json", ".yml": "yaml", ".yaml": "yaml",
+    ".toml": "toml", ".ini": "ini", ".properties": "properties", ".env": "dotenv", ".tf": "hcl",
+    ".gradle": "groovy", ".proto": "protobuf", ".graphql": "graphql", ".md": "markdown", ".rpgle": "rpgle",
+}
+
+
+def mascarar_valor(v):
+    return v[:4] + "****"
+
+
+def mascarar_linhas(linhas, ext):
+    """Mascara segredos conhecidos. Devolve (linhas mascaradas, quantidade de mascaramentos)."""
+    saida, total, dentro_chave = [], 0, False
+    for linha in linhas:
+        if dentro_chave:
+            if RE_FIM_CHAVE.search(linha):
+                dentro_chave = False
+                saida.append(linha)
+            else:
+                saida.append("****")
+                total += 1
+            continue
+        if RE_INICIO_CHAVE.search(linha):
+            dentro_chave = True
+            saida.append(linha)
+            continue
+        n = 0
+        linha, k = _sub_contando(RE_CHAVE_ASPAS, linha,
+                                 lambda m: m.group(1) + m.group(2) + mascarar_valor(m.group(3)) + m.group(2))
+        n += k
+        linha, k = _sub_contando(RE_ATRIBUTO_XML, linha, lambda m: m.group(1) + mascarar_valor(m.group(2)) + m.group(3))
+        n += k
+        if ext in EXT_CONFIG_SEM_ASPAS:
+            linha, k = _sub_contando(RE_CHAVE_LIVRE, linha, lambda m: m.group(1) + mascarar_valor(m.group(2)))
+            n += k
+        linha, k = _sub_contando(RE_CONN_PWD, linha, lambda m: m.group(1) + mascarar_valor(m.group(2)))
+        n += k
+        linha, k = _sub_contando(RE_URL_CRED, linha, lambda m: m.group(1) + mascarar_valor(m.group(2)) + m.group(3))
+        n += k
+        linha, k = _sub_contando(RE_BEARER, linha, lambda m: m.group(1) + mascarar_valor(m.group(2)))
+        n += k
+        for rx in RE_TOKENS:
+            linha, k = _sub_contando(rx, linha, lambda m: mascarar_valor(m.group(0)))
+            n += k
+        total += n
+        saida.append(linha)
+    return saida, total
+
+
+def _sub_contando(rx, texto, funcao):
+    contador = [0]
+    def f(m):
+        if "****" in m.group(0):
+            return m.group(0)
+        contador[0] += 1
+        return funcao(m)
+    return rx.sub(f, texto), contador[0]
+
+
+def ler_linhas(caminho):
+    dados = caminho.read_bytes()
+    try:
+        texto = dados.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = dados.decode("latin-1")
+    return texto.splitlines()
+
+
+def hash_trecho(linhas):
+    return hashlib.sha256("\n".join(linhas).encode("utf-8")).hexdigest()
+
+
+def permalink(remoto, commit, rel, ini=None, fim=None):
+    if not remoto or not commit:
+        return ""
+    url = remoto.strip()
+    m = re.match(r"^[\w.-]+@([^:]+):(.+)$", url)          # git@host:org/repo.git
+    if m:
+        url = f"https://{m.group(1)}/{m.group(2)}"
+    url = re.sub(r"^ssh://(?:[\w.-]+@)?([^/:]+)(?::\d+)?/", r"https://\1/", url)
+    url = re.sub(r"^http://", "https://", url)
+    url = re.sub(r"//[^@/]+@", "//", url)
+    url = re.sub(r"\.git$", "", url).rstrip("/")
+    if not url.startswith("https://"):
+        return ""
+    caminho = quote(rel)
+    host = url.split("/")[2].lower()
+    if "dev.azure.com" in host or "visualstudio.com" in host:
+        linhas = f"&line={ini}&lineEnd={fim}&lineStartColumn=1&lineEndColumn=1" if ini else ""
+        return f"{url}?path=/{caminho}&version=GC{commit}{linhas}"
+    if "bitbucket" in host:
+        return f"{url}/src/{commit}/{caminho}" + (f"#lines-{ini}:{fim}" if ini else "")
+    if "gitlab" in host:
+        return f"{url}/-/blob/{commit}/{caminho}" + (f"#L{ini}-{fim}" if ini else "")
+    return f"{url}/blob/{commit}/{caminho}" + (f"#L{ini}-L{fim}" if ini else "")
+
+
+def contexto_projeto(raiz, base):
+    """Commit, remoto, nome e modo de evidência, do inventário (ou direto do Git)."""
+    inv_path = base / "_apoio" / "inventario.json"
+    if inv_path.exists():
+        inv = json.loads(inv_path.read_text(encoding="utf-8"))
+        g = inv.get("git") or {}
+        amb = inv.get("ambiente") or {}
+        return {"projeto": inv.get("projeto", raiz.name), "commit": g.get("commit") or "",
+                "remoto": g.get("remoto") or "", "modo_evidencias": amb.get("modo_evidencias", "completa")}
+    return {"projeto": raiz.name, "commit": git(raiz, "rev-parse", "HEAD"),
+            "remoto": re.sub(r"//[^@/]+@", "//", git(raiz, "config", "--get", "remote.origin.url")),
+            "modo_evidencias": "completa"}
+
+
+def carregar_evidencias(base):
+    p = base / "_apoio" / "evidencias.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return {"xray_versao": XRAY_VERSAO, "evidencias": {}}
+
+
+def salvar_evidencias(base, dados):
+    (base / "_apoio").mkdir(parents=True, exist_ok=True)
+    (base / "_apoio" / "evidencias.json").write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def lista_ids(texto):
+    return [x.strip() for x in re.split(r"[,;\s]+", texto or "") if x.strip()]
+
+
+def evidencia(raiz, base, a):
+    if not a.id or not re.fullmatch(r"EVD-\d{3,}", a.id):
+        sys.exit("Informe --id no formato EVD-001.")
+    if not a.tipo:
+        sys.exit("Informe --tipo: codigo, configuracao, documento, git ou ausencia.")
+    if not a.comprova:
+        sys.exit("Informe --comprova: uma frase dizendo o que a evidência prova.")
+    ctx = contexto_projeto(raiz, base)
+    modo = a.evidencias or ctx["modo_evidencias"]
+    dados = carregar_evidencias(base)
+    anterior = dados["evidencias"].get(a.id, {})
+    citado = list(dict.fromkeys(anterior.get("citado_por", []) + lista_ids(a.citado_por)))
+    evd = {"id": a.id, "tipo": a.tipo, "comprova": a.comprova, "citado_por": citado,
+           "modulo": a.modulo or anterior.get("modulo", ""), "commit": ctx["commit"] or "sem-git",
+           "extraido_por": "script", "modo": modo,
+           "registrado_em": dt.datetime.now().isoformat(timespec="seconds")}
+    avisos = []
+
+    if a.tipo in ("ausencia", "git"):
+        if not a.busca or not a.resultado:
+            sys.exit(f"Evidência do tipo {a.tipo}: informe --busca e --resultado (e --escopo, para ausência).")
+        evd.update({"busca": a.busca, "escopo": a.escopo or "", "resultado": a.resultado})
+    elif a.tipo == "documento" and a.citacao is not None:
+        if not a.arquivo:
+            sys.exit("Informe --arquivo do documento.")
+        evd.update({"arquivo": a.arquivo.replace("\\", "/"), "local": a.local or "", "citacao": a.citacao,
+                    "link": permalink(ctx["remoto"], ctx["commit"], a.arquivo.replace("\\", "/"))})
+    else:
+        if a.tipo not in ("codigo", "configuracao", "documento"):
+            sys.exit("Tipo inválido. Use codigo, configuracao, documento, git ou ausencia.")
+        if not a.arquivo or not a.linhas:
+            sys.exit("Informe --arquivo (relativo à raiz) e --linhas (ex.: 40-58).")
+        rel = a.arquivo.replace("\\", "/").lstrip("./") if not a.arquivo.startswith("../") else a.arquivo
+        caminho = (raiz / rel).resolve()
+        try:
+            caminho.relative_to(raiz)
+        except ValueError:
+            sys.exit(f"O arquivo precisa estar dentro do projeto: {a.arquivo}")
+        if not caminho.is_file():
+            sys.exit(f"Arquivo não encontrado: {rel}")
+        m = re.fullmatch(r"(\d+)(?:-(\d+))?", a.linhas.strip())
+        if not m:
+            sys.exit("--linhas deve ser N ou INICIO-FIM (ex.: 40-58).")
+        ini, fim = int(m.group(1)), int(m.group(2) or m.group(1))
+        todas = ler_linhas(caminho)
+        if ini < 1 or fim < ini or fim > len(todas):
+            sys.exit(f"Intervalo {ini}-{fim} fora do arquivo ({len(todas)} linhas).")
+        qtd = fim - ini + 1
+        if qtd > MAX_LINHAS_EVD_ABSOLUTO and not a.forcar:
+            sys.exit(f"Trecho de {qtd} linhas. Recorte as linhas decisivas (até {MAX_LINHAS_EVD}) "
+                     f"ou use --forcar.")
+        if qtd > MAX_LINHAS_EVD:
+            avisos.append(f"trecho com {qtd} linhas (recomendado: até {MAX_LINHAS_EVD})")
+        originais = todas[ini - 1:fim]
+        mascaradas, n_masc = mascarar_linhas(originais, caminho.suffix.lower())
+        if n_masc:
+            avisos.append(f"{n_masc} valor(es) mascarado(s) — confira o trecho")
+        if git(raiz, "status", "--porcelain", "--", rel):
+            avisos.append("o arquivo tem alterações não commitadas: o trecho pode não corresponder ao commit")
+            evd["alterado_desde_commit"] = True
+        nome = caminho.name
+        evd.update({"arquivo": rel, "inicio": ini, "fim": fim, "hash": hash_trecho(originais),
+                    "linguagem": LINGUAGEM_BLOCO.get(caminho.suffix.lower(),
+                                                     "dockerfile" if nome.startswith("Dockerfile") else "text"),
+                    "link": permalink(ctx["remoto"], ctx["commit"], rel, ini, fim),
+                    "mascaramentos": n_masc})
+        if modo != "referencia":
+            evd["trecho"] = mascaradas
+
+    dados["xray_versao"] = XRAY_VERSAO
+    dados["evidencias"][a.id] = evd
+    salvar_evidencias(base, dados)
+    onde = (f"{evd['arquivo']}:{evd['inicio']}-{evd['fim']}" if "inicio" in evd
+            else evd.get("arquivo") or evd.get("busca", ""))
+    print(f"{a.id} {'atualizada' if anterior else 'registrada'} ({a.tipo}) — {onde}"
+          + (f" — citada por {', '.join(citado)}" if citado else ""))
+    for av in avisos:
+        print(f"  AVISO: {av}")
+
+
+def _cerca(linhas):
+    maior = max((len(x) for l in linhas for x in re.findall(r"`+", l)), default=0)
+    return "`" * max(3, maior + 1)
+
+
+def _ordem_id(i):
+    return int(re.sub(r"\D", "", i) or 0)
+
+
+def _render_evd(e):
+    onde = (f"`{e['arquivo']}:{e['inicio']}-{e['fim']}`" if "inicio" in e
+            else (f"`{e['arquivo']}`" + (f" — {e['local']}" if e.get("local") else "")) if e.get("arquivo") else "—")
+    titulo = e["comprova"].rstrip(".")
+    if len(titulo) > 90:
+        titulo = titulo[:87].rstrip() + "…"
+    out = [f"## {e['id']} {titulo}", f"- **Tipo:** {e['tipo']}"]
+    if e["tipo"] in ("ausencia", "git"):
+        out += [f"- **Busca:** `{e['busca']}`"]
+        if e.get("escopo"):
+            out += [f"- **Escopo:** {e['escopo']}"]
+        out += [f"- **Resultado:** {e['resultado']}"]
+    else:
+        out += [f"- **Onde:** {onde}"]
+    out += [f"- **Commit:** `{e['commit']}`"]
+    if e.get("link"):
+        out += [f"- **Link:** {e['link']}"]
+    out += [f"- **Comprova:** {e['comprova']}",
+            f"- **Citado por:** {', '.join(e['citado_por']) or '—'}",
+            f"- **Módulo:** {e.get('modulo') or '—'}",
+            f"- **Extraído por:** {e.get('extraido_por', 'script')}"]
+    if e.get("hash"):
+        out += [f"- **Hash do trecho (sha256):** `{e['hash'][:16]}`"]
+    if e.get("alterado_desde_commit"):
+        out += ["- **Atenção:** o arquivo tinha alterações não commitadas no momento da extração."]
+    if e.get("mascaramentos"):
+        out += [f"- **Segredos mascarados no trecho:** {e['mascaramentos']}"]
+    if e.get("citacao"):
+        out += ["", "> " + e["citacao"].replace("\n", "\n> ")]
+    elif e.get("trecho"):
+        larg = len(str(e["fim"]))
+        cerca = _cerca(e["trecho"])
+        out += ["", f"{cerca}{e.get('linguagem', 'text')}"]
+        out += [f"{str(n).rjust(larg)}  {l}" for n, l in zip(range(e["inicio"], e["fim"] + 1), e["trecho"])]
+        out += [cerca]
+    elif "inicio" in e:
+        out += ["", "_Modo de evidência `referencia`: trecho não incluído por confidencialidade._"]
+    return out + [""]
+
+
+def _frontmatter(ctx, documento, titulo, ids, resumo):
+    return ["---", f'xray_versao: "{XRAY_VERSAO}"', f'sistema: "{ctx["projeto"]}"', f'documento: "{documento}"',
+            f'titulo: "{titulo}"', f'commit: "{ctx["commit"] or "sem-git"}"',
+            f'gerado_em: "{dt.date.today().isoformat()}"', 'fontes: ["codigo", "documentos", "git"]',
+            "ids: [" + ", ".join(f'"{i}"' for i in ids) + "]", 'confianca: "alta"', f'resumo: "{resumo}"', "---",
+            "<!-- gerado por inventario.py montar-evidencias: não edite à mão -->", ""]
+
+
+def montar_evidencias(raiz, base, args=None):
+    dados = carregar_evidencias(base)
+    evds = sorted(dados["evidencias"].values(), key=lambda e: _ordem_id(e["id"]))
+    if not evds:
+        sys.exit("Nenhuma evidência em _apoio/evidencias.json. Registre com o comando 'evidencia'.")
+    ctx = contexto_projeto(raiz, base)
+    for antigo in base.glob("15-evidencias-*.md"):
+        if "gerado por inventario.py" in antigo.read_text(encoding="utf-8", errors="replace")[:2000]:
+            antigo.unlink()
+    blocos = {e["id"]: _render_evd(e) for e in evds}
+    total_linhas = sum(len(b) for b in blocos.values())
+    dividir = total_linhas > LIMITE_ARQUIVO_EVD
+    arquivo_de = {}
+    if dividir:
+        grupos = defaultdict(list)
+        for e in evds:
+            grupos[e.get("modulo") or "geral"].append(e)
+        for mod, itens in sorted(grupos.items()):
+            nome = f"15-evidencias-{mod}"
+            for e in itens:
+                arquivo_de[e["id"]] = nome + ".md"
+            linhas = _frontmatter(ctx, nome, f"Evidências — {mod}", [e["id"] for e in itens],
+                                  f"Evidências (trechos literais) do {'módulo ' + mod if mod != 'geral' else 'sistema, sem módulo específico'}.")
+            linhas += [f"Evidências do {'módulo **' + mod + '**' if mod != 'geral' else 'sistema (sem módulo específico)'} "
+                       f"da base X-Ray do sistema **{ctx['projeto']}**, commit `{(ctx['commit'] or 'sem-git')[:10]}`. "
+                       f"Índice completo em `15-evidencias.md`.", ""]
+            for e in itens:
+                linhas += blocos[e["id"]]
+            (base / f"{nome}.md").write_text("\n".join(linhas), encoding="utf-8")
+
+    modo = ctx["modo_evidencias"]
+    linhas = _frontmatter(ctx, "15-evidencias", "Evidências", [e["id"] for e in evds],
+                          f"Catálogo de {len(evds)} evidências (EVD) que comprovam as afirmações da base.")
+    linhas += [f"Evidências da base X-Ray do sistema **{ctx['projeto']}**, analisado no commit "
+               f"`{(ctx['commit'] or 'sem-git')[:10]}`. Modo de evidência: `{modo}`. Extraídas por: `script`.", "",
+               "Cada evidência traz o trecho literal (com os números de linha originais), o arquivo, o commit e, quando",
+               "há repositório remoto, o link para as linhas. Segredos aparecem mascarados (`abcd****`).", "",
+               "## Índice",
+               "| ID | Tipo | Onde | Comprova | Citado por | Módulo |" + (" Arquivo |" if dividir else ""),
+               "|---|---|---|---|---|---|" + ("---|" if dividir else "")]
+    for e in evds:
+        onde = (f"`{e['arquivo']}:{e['inicio']}-{e['fim']}`" if "inicio" in e
+                else f"`{e['arquivo']}`" if e.get("arquivo") else f"busca: `{e.get('busca', '')}`")
+        comprova = e["comprova"].replace("|", "\\|")
+        linhas.append(f"| {e['id']} | {e['tipo']} | {onde.replace('|', '¦')} | {comprova} | "
+                      f"{', '.join(e['citado_por']) or '—'} | {e.get('modulo') or '—'} |"
+                      + (f" `{arquivo_de[e['id']]}` |" if dividir else ""))
+    linhas.append("")
+    if not dividir:
+        for e in evds:
+            linhas += blocos[e["id"]]
+    (base / "15-evidencias.md").write_text("\n".join(linhas), encoding="utf-8")
+    partes = sorted(set(arquivo_de.values()))
+    print(f"15-evidencias.md gerado com {len(evds)} evidências"
+          + (f"; dividido em {len(partes)} arquivo(s): {', '.join(partes)}" if dividir else "."))
+
+
+# ---------------------------------------------------------------------------
+# Checagem das evidências (usada pela cobertura)
+# ---------------------------------------------------------------------------
+
+DONO_PREFIXO = {"SEG": "08", "CTL": "08", "QLD": "09", "DIV": "14", "RN": "06", "ENT": "04",
+                "API": "05", "INT": "05", "JOB": "07"}
+OBRIGATORIOS = {"SEG", "CTL", "QLD", "DIV"}
+RE_ITEM_TITULO = re.compile(r"^(#{2,4})\s+\[?((?:" + "|".join(DONO_PREFIXO) + r")-\d{3,})\b")
+RE_ITEM_TABELA = re.compile(r"^\|\s*((?:" + "|".join(DONO_PREFIXO) + r")-\d{3,})\s*\|")
+RE_EVD = re.compile(r"\bEVD-\d{3,}\b")
+
+
+def checar_evidencias(raiz, base):
+    dados = carregar_evidencias(base)
+    catalogo = dict(dados["evidencias"])
+    manuais = set()
+    for md in base.glob("15-evidencias*.md"):
+        for linha in md.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = re.match(r"^##\s+(EVD-\d{3,})\b", linha)
+            if m:
+                manuais.add(m.group(1))
+    existentes = set(catalogo) | manuais
+
+    itens = defaultdict(lambda: {"evd": False, "arquivo": ""})
+    citados = set()
+    for md in sorted(base.rglob("*.md")):
+        rel = md.relative_to(base)
+        if "_apoio" in rel.parts or md.name.startswith("15-evidencias") or md.name == "99-cobertura.md":
+            continue
+        linhas = md.read_text(encoding="utf-8", errors="replace").splitlines()
+        citados.update(RE_EVD.findall("\n".join(linhas)))
+        i = 0
+        while i < len(linhas):
+            linha = linhas[i]
+            mt, mr = RE_ITEM_TITULO.match(linha), RE_ITEM_TABELA.match(linha)
+            if mt and md.name.startswith(DONO_PREFIXO[mt.group(2).split("-")[0]]):
+                nivel, ident = len(mt.group(1)), mt.group(2)
+                j = i + 1
+                while j < len(linhas):
+                    h = re.match(r"^(#{1,6})\s", linhas[j])
+                    if h and len(h.group(1)) <= nivel:
+                        break
+                    j += 1
+                secao = "\n".join(linhas[i:j])
+                itens[ident]["arquivo"] = str(rel.as_posix())
+                itens[ident]["evd"] |= bool(RE_EVD.search(secao))
+            elif mr and md.name.startswith(DONO_PREFIXO[mr.group(1).split("-")[0]]):
+                ident = mr.group(1)
+                itens[ident]["arquivo"] = itens[ident]["arquivo"] or str(rel.as_posix())
+                itens[ident]["evd"] |= bool(RE_EVD.search(linha))
+            i += 1
+    for e in catalogo.values():
+        for ident in e.get("citado_por", []):
+            if ident in itens:
+                itens[ident]["evd"] = True
+
+    sem_obrig = sorted((k for k, v in itens.items() if not v["evd"] and k.split("-")[0] in OBRIGATORIOS),
+                       key=lambda k: (k.split("-")[0], _ordem_id(k)))
+    sem_recom = sorted((k for k, v in itens.items() if not v["evd"] and k.split("-")[0] not in OBRIGATORIOS),
+                       key=lambda k: (k.split("-")[0], _ordem_id(k)))
+    inexistentes = sorted(citados - existentes, key=_ordem_id)
+    orfas = sorted(existentes - citados - {i for e in catalogo.values() if e.get("citado_por") for i in [e["id"]]},
+                   key=_ordem_id)
+
+    divergentes = []
+    for e in catalogo.values():
+        if "inicio" not in e or not e.get("hash"):
+            continue
+        caminho = raiz / e["arquivo"]
+        if not caminho.is_file():
+            divergentes.append((e["id"], "arquivo não existe mais"))
+            continue
+        todas = ler_linhas(caminho)
+        if e["fim"] > len(todas) or hash_trecho(todas[e["inicio"] - 1:e["fim"]]) != e["hash"]:
+            divergentes.append((e["id"], "o trecho não bate mais com o arquivo"))
+    divergentes.sort(key=lambda x: _ordem_id(x[0]))
+    por_tipo = Counter(e["tipo"] for e in catalogo.values())
+    return {"total": len(existentes), "catalogo": len(catalogo), "manuais": len(manuais - set(catalogo)),
+            "por_tipo": por_tipo, "itens": itens, "sem_obrig": sem_obrig, "sem_recom": sem_recom,
+            "inexistentes": inexistentes, "orfas": orfas, "divergentes": divergentes}
+
+
+def lacunas_existentes(base):
+    p = base / "99-cobertura.md"
+    if not p.exists():
+        return ""
+    t = p.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"^## Lacunas declaradas\s*\n(.*?)(?=^## |\Z)", t, re.S | re.M)
+    if not m:
+        return ""
+    corpo = re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip()
+    return corpo
+
+
+
+def cobertura(raiz, base, args=None):
     inv_path = base / "_apoio" / "inventario.json"
     if not inv_path.exists():
         sys.exit(f"Inventário não encontrado: {inv_path}. Rode primeiro o modo 'inventario'.")
@@ -308,9 +813,50 @@ def cobertura(raiz, base):
             linhas.append(f"| `{pasta}/` | {nomes} | {sum(a['linhas'] for a in itens)} |")
     else:
         linhas.append("Nenhum. Todos os arquivos de código, teste e documentação são citados na base.")
-    linhas += ["", "## Lacunas declaradas",
-               "<!-- Preencha com LAC-xxx: o que não pôde ser analisado e por quê (binários sem fonte, codificação ilegível,",
-               "     arquivos grandes demais, tecnologia não suportada). -->", ""]
+    ev = checar_evidencias(raiz, base)
+    amb = inv.get("ambiente") or {}
+    linhas += ["", "## Ambiente da análise",
+               "| Item | Valor |", "|---|---|",
+               f"| Python | {amb.get('python', 'n/d')} |",
+               f"| Git | {amb.get('git', 'n/d')} |",
+               f"| Sistema operacional | {amb.get('sistema_operacional', 'n/d')} |",
+               f"| Modo de extração das evidências | {amb.get('modo_extracao', 'script')} |",
+               f"| Modo de evidência | {amb.get('modo_evidencias', 'completa')} |"]
+    linhas += ["", "## Evidências",
+               "| Situação | Quantidade |", "|---|---:|",
+               f"| Evidências no catálogo (EVD) | {ev['total']} |"]
+    for tipo, qtd in sorted(ev["por_tipo"].items()):
+        linhas.append(f"| — do tipo `{tipo}` | {qtd} |")
+    if ev["manuais"]:
+        linhas.append(f"| — escritas à mão em 15-evidencias (fora do JSON) | {ev['manuais']} |")
+    linhas += [f"| **Itens obrigatórios sem evidência** (SEG, CTL, QLD, DIV) | **{len(ev['sem_obrig'])}** |",
+               f"| Itens a verificar sem evidência (RN, ENT, API, INT, JOB) | {len(ev['sem_recom'])} |",
+               f"| **EVD citado que não existe** | **{len(ev['inexistentes'])}** |",
+               f"| **Trecho que não bate mais com o código** | **{len(ev['divergentes'])}** |",
+               f"| EVD sem nenhuma citação | {len(ev['orfas'])} |", ""]
+    if ev["sem_obrig"]:
+        linhas += ["### Itens obrigatórios sem evidência", "| Item | Arquivo |", "|---|---|"]
+        linhas += [f"| {k} | `{ev['itens'][k]['arquivo']}` |" for k in ev["sem_obrig"]]
+        linhas.append("")
+    if ev["sem_recom"]:
+        linhas += ["### Itens a verificar sem evidência",
+                   "Obrigatório para RN de criticidade alta/média, ENT centrais, toda API, INT e JOB (contrato, regra 4.11.3).",
+                   "", ", ".join(ev["sem_recom"]), ""]
+    if ev["inexistentes"]:
+        linhas += ["### EVD citados que não existem no catálogo", ", ".join(ev["inexistentes"]), ""]
+    if ev["divergentes"]:
+        linhas += ["### Trechos que não batem mais com o código", "| EVD | Problema |", "|---|---|"]
+        linhas += [f"| {i} | {motivo} |" for i, motivo in ev["divergentes"]]
+        linhas.append("")
+    if ev["orfas"]:
+        linhas += ["### Evidências sem citação", ", ".join(ev["orfas"]), ""]
+
+    lacunas = lacunas_existentes(base)
+    linhas += ["## Lacunas declaradas"]
+    linhas += [lacunas] if lacunas else [
+        "<!-- Preencha com LAC-xxx: o que não pôde ser analisado e por quê (binários sem fonte, codificação ilegível,",
+        "     arquivos grandes demais, tecnologia não suportada). Este conteúdo é preservado quando a cobertura roda de novo. -->"]
+    linhas.append("")
     (base / "99-cobertura.md").write_text("\n".join(linhas), encoding="utf-8")
 
     print(f"Cobertura: {cobertos}/{total} ({pct:.1f}%) — caminho={len(resultado['caminho'])} "
@@ -319,25 +865,51 @@ def cobertura(raiz, base):
         print(f"  NÃO CITADO: {a['caminho']} ({a['linhas']} linhas)")
     if len(resultado["nao"]) > 40:
         print(f"  … e mais {len(resultado['nao']) - 40} (ver 99-cobertura.md)")
+    print(f"Evidências: {ev['total']} EVD — obrigatórios sem EVD={len(ev['sem_obrig'])} "
+          f"a verificar={len(ev['sem_recom'])} inexistentes={len(ev['inexistentes'])} "
+          f"divergentes={len(ev['divergentes'])} sem citação={len(ev['orfas'])}")
+    for k in ev["sem_obrig"][:40]:
+        print(f"  SEM EVIDÊNCIA: {k} ({ev['itens'][k]['arquivo']})")
+    for k in ev["inexistentes"][:20]:
+        print(f"  EVD INEXISTENTE: {k}")
+    for k, motivo in ev["divergentes"][:20]:
+        print(f"  EVD DIVERGENTE: {k} — {motivo}")
     print(f"Relatório gravado em: {base / '99-cobertura.md'}")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="BRQ Software X-Ray — inventário e cobertura")
-    ap.add_argument("modo", choices=["inventario", "cobertura"])
+    ap = argparse.ArgumentParser(description="BRQ Software X-Ray — inventário, evidências e cobertura")
+    ap.add_argument("modo", choices=["ambiente", "inventario", "evidencia", "montar-evidencias", "cobertura"])
     ap.add_argument("raiz", help="raiz do projeto analisado")
     ap.add_argument("--base", help="pasta da base (padrão: xray-<projeto>, ao lado da raiz)")
+    ap.add_argument("--evidencias", choices=["completa", "referencia"],
+                    help="modo de evidência: completa (com trecho, padrão) ou referencia (sem trecho)")
+    g = ap.add_argument_group("evidencia")
+    g.add_argument("--id", help="ID da evidência, ex.: EVD-017")
+    g.add_argument("--tipo", choices=["codigo", "configuracao", "documento", "git", "ausencia"])
+    g.add_argument("--arquivo", help="caminho relativo à raiz do projeto")
+    g.add_argument("--linhas", help="N ou INICIO-FIM")
+    g.add_argument("--comprova", help="uma frase: o que a evidência prova")
+    g.add_argument("--citado-por", dest="citado_por", help="IDs que usam a evidência, separados por vírgula")
+    g.add_argument("--modulo", help="MOD-xxx a que a evidência pertence")
+    g.add_argument("--busca", help="ausencia/git: comando ou padrão usado")
+    g.add_argument("--escopo", help="ausencia: pastas e tipos de arquivo pesquisados")
+    g.add_argument("--resultado", help="ausencia/git: o que a busca devolveu")
+    g.add_argument("--local", help="documento binário: página, seção")
+    g.add_argument("--citacao", help="documento binário: texto exato citado")
+    g.add_argument("--forcar", action="store_true", help=f"aceita trecho com mais de {MAX_LINHAS_EVD_ABSOLUTO} linhas")
     a = ap.parse_args()
-    raiz = Path(a.raiz).resolve()
-    if not raiz.is_dir():
-        sys.exit(f"Pasta não encontrada: {raiz}")
-    base = Path(a.base).resolve() if a.base else raiz.parent / f"xray-{raiz.name}"
     if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
         try:
             sys.stdout.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    (inventario if a.modo == "inventario" else cobertura)(raiz, base)
+    raiz = Path(a.raiz).resolve()
+    if not raiz.is_dir():
+        sys.exit(f"Pasta não encontrada: {raiz}")
+    base = Path(a.base).resolve() if a.base else raiz.parent / f"xray-{raiz.name}"
+    {"ambiente": ambiente, "inventario": inventario, "evidencia": evidencia,
+     "montar-evidencias": montar_evidencias, "cobertura": cobertura}[a.modo](raiz, base, a)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
   "name": "brq-software-xray",
-  "version": "1.0.0",
-  "description": "BRQ Software X-Ray: lê todo o código de qualquer sistema (moderno ou legado) e os documentos do repositório e gera uma base de conhecimento completa em Markdown para auditoria técnica e due diligence.",
+  "version": "1.1.0",
+  "description": "BRQ Software X-Ray: lê todo o código de qualquer sistema (moderno ou legado) e os documentos do repositório e gera uma base de conhecimento completa em Markdown, com evidência de código para cada afirmação, para auditoria técnica, segurança e due diligence.",
   "author": { "name": "BRQ" },
   "repository": "https://github.com/cmelo-brq/brq-software-xray",
   "keywords": ["due-diligence", "auditoria", "legado", "qualquer-linguagem", "base-de-conhecimento", "arquitetura", "documentacao"]

@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "05-interfaces-integracoes"
 titulo: "Interfaces e integrações"
@@ -27,6 +27,7 @@ Interfaces expostas e integrações do sistema **<nome>**.
 - Saída: <retorno, códigos de erro>
 - Regras aplicadas: <RN-xxx>
 - Componentes envolvidos: <CMP-xxx>
+- Evidência: EVD-xxx (definição da rota/serviço/tela e verificação de autenticação, se houver)
 
 ## Integrações consumidas
 | ID | Sistema / serviço | Protocolo | Direção | Para quê | Tratamento de falha | Evidência |

@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "04-dados"
 titulo: "Dados"
@@ -29,11 +29,13 @@ erDiagram
 
 ## Detalhe das entidades centrais
 ### ENT-001 <nome>
+- **Evidência:** EVD-xxx (DDL, mapeamento ORM ou migration)
+
 | Campo | Tipo | Significado | Obrigatório | Dado pessoal? |
 |---|---|---|---|---|
 
 ## Acesso a dados
-<ORM, SQL embutido, procedures, DAO; transações; quem lê e quem grava cada entidade>
+<ORM, SQL embutido, procedures, DAO; transações; quem lê e quem grava cada entidade> — Evidência: EVD-xxx
 
 ## Lógica no banco
 | Objeto (procedure, trigger, view, job) | O que faz | Evidência |

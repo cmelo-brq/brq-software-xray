@@ -1,5 +1,5 @@
 ---
-xray_versao: "1.0"
+xray_versao: "1.1"
 sistema: "<nome do sistema>"
 documento: "11-infra-operacao"
 titulo: "Infraestrutura e operação"
@@ -17,7 +17,7 @@ Infraestrutura e operação do sistema **<nome>**.
 <pré-requisitos, comandos, ordem>
 
 ## Empacotamento e implantação
-<executável, WAR, container, instalador; onde roda; servidor de aplicação>
+<executável, WAR, container, instalador; onde roda; servidor de aplicação> — Evidência: EVD-xxx (Dockerfile, script de build)
 
 ## Ambientes
 | Ambiente | Como é configurado | Evidência |
@@ -28,10 +28,10 @@ Infraestrutura e operação do sistema **<nome>**.
 |---|---|---|---|
 
 ## CI/CD
-<pipelines, etapas, gatilhos>
+<pipelines, etapas, gatilhos> — Evidência: EVD-xxx (arquivo do pipeline)
 
 ## Observabilidade
-<logs, métricas, monitoramento, alertas>
+<logs, métricas, monitoramento, alertas> — Evidência: EVD-xxx
 
 ## Requisitos de plataforma
 <sistema operacional, runtime, versões, dependência de nuvem ou fornecedor>
