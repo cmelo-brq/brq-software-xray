@@ -126,7 +126,7 @@ projeto) e pergunte o que quiser: "qual a arquitetura?", "tem testes?", "onde é
 | Skill | Lê | Gera |
 |---|---|---|
 | **BRQ Software X-Ray** | Código-fonte de qualquer sistema | `xray-<projeto>` |
-| [BRQ Knowledge Base](https://github.com/cmelo-brq/brq-knowledge-base) | Documentos de uma pasta local ou do SharePoint | `kb-<nome>`, em versões que não mudam |
+| [BRQ Knowledge Builder](https://github.com/cmelo-brq/brq-knowledge-base) | Documentos de uma pasta local ou do SharePoint | `kb-<nome>`, em versões que não mudam |
 | *Em breve* | As duas bases | Os documentos que as equipes mais pedem |
 
 As skills seguem a mesma filosofia: só fatos, com fonte e estrutura fixa, para que as bases possam ser usadas juntas.
